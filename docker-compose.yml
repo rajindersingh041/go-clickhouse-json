@@ -1,0 +1,39 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      - CLICKHOUSE_DB=mydatabase
+      - CLICKHOUSE_USER=myuser
+      - CLICKHOUSE_PASSWORD=mypassword
+      - CLICKHOUSE_DEFAULT_DATABASE=mydatabase
+    command: >
+      bash -c "
+      echo '<clickhouse><profiles><default><allow_experimental_object_type>1</allow_experimental_object_type></default></profiles></clickhouse>' > /etc/clickhouse-server/users.d/experimental.xml &&
+      /entrypoint.sh
+      "
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse/
+    ulimits:
+      nproc: 65535
+      nofile:
+        soft: 262144
+        hard: 262144
+
+  python-flatten:
+    build: ./python-service
+    ports:
+      - "5000:5000"
+    environment:
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_USER=myuser
+      - CLICKHOUSE_PASSWORD=mypassword
+      - CLICKHOUSE_DB=mydatabase
+    depends_on:
+      - clickhouse
+
+volumes:
+  clickhouse_data:
